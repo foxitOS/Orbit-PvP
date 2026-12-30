@@ -14,7 +14,7 @@ $files = @(Get-ChildItem -Path "$PSScriptRoot/src/orbit/*.java" -File | Sort-Obj
 $classes = Join-Path $PSScriptRoot ("build/classes-" + [guid]::NewGuid().ToString('N'))
 $dest = Join-Path $PSScriptRoot "build/Orbit-$version.jar"
 New-Item -ItemType Directory -Path $classes -Force | Out-Null
-& $javac --release 17 -encoding UTF-8 -proc:none -cp $engine -d $classes $files
+& $javac --release 17 --limit-modules java.base -encoding UTF-8 -proc:none -cp $engine -d $classes $files
 if ($LASTEXITCODE) { throw 'Java compilation failed.' }
 & $jar --create --no-manifest --file $dest -C $classes orbit -C $PSScriptRoot mod.json -C $PSScriptRoot src
 if ($LASTEXITCODE) { throw 'JAR packaging failed.' }
@@ -23,9 +23,9 @@ if ($Test) {
     $sep = [IO.Path]::PathSeparator
     $testDir = Join-Path $classes 'tests'
     $checks = @(Get-ChildItem -Path "$PSScriptRoot/tests/orbit/*.java" -File | ForEach-Object FullName)
-    & $javac --release 17 -encoding UTF-8 -proc:none -cp "$dest$sep$engine" -d $testDir $checks
+    & $javac --release 17 --limit-modules java.base -encoding UTF-8 -proc:none -cp "$dest$sep$engine" -d $testDir $checks
     if ($LASTEXITCODE) { throw 'Test compilation failed.' }
-    & $java -cp "$testDir$sep$dest$sep$engine" orbit.NetworkTest
+    & $java --limit-modules java.base -cp "$testDir$sep$dest$sep$engine" orbit.NetworkTest
     if ($LASTEXITCODE) { throw 'Network checks failed.' }
 }
 Get-FileHash -Algorithm SHA256 -LiteralPath $dest

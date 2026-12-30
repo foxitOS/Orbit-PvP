@@ -2,7 +2,7 @@
   "name": "orbit-pvp",
   "displayName": "Orbit PvP",
   "author": "Orbit PvP",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "minGameVersion": "160.9",
   "main": "orbit.Orbit",
   "java": true,

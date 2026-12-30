@@ -5,9 +5,6 @@ import java.net.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
-import javax.xml.XMLConstants;
-import javax.xml.parsers.DocumentBuilderFactory;
-import org.w3c.dom.*;
 
 /** Opt-in UPnP IGD access for one active planet. Never request a permanent rule. */
 final class PortAccess implements AutoCloseable {
@@ -71,7 +68,7 @@ final class PortAccess implements AutoCloseable {
                 for(int port=first;port<first+count;port++)for(String protocol:List.of("TCP","UDP")){
                     if(stopping)return;
                     Rule rule=new Rule(port,protocol);
-                    Document current=router.find(rule);
+                    UpnpXml current=router.find(rule);
                     if(current!=null&&(!owned.contains(rule)||!router.ours(current,rule,label)))
                         throw new Problem("Порт "+port+" "+protocol+" уже занят. Чужие правила не изменены.");
                     if(stopping)return;
@@ -80,7 +77,7 @@ final class PortAccess implements AutoCloseable {
                         "<NewInternalClient>"+router.local+"</NewInternalClient><NewEnabled>1</NewEnabled>"+
                         "<NewPortMappingDescription>"+label+"</NewPortMappingDescription>"+
                         "<NewLeaseDuration>"+LEASE+"</NewLeaseDuration>");
-                    Document check=router.find(rule);
+                    UpnpXml check=router.find(rule);
                     if(!router.ours(check,rule,label)||!Set.of("true","1").contains(value(check,"NewEnabled"))
                         ||Integer.parseInt(value(check,"NewLeaseDuration"))<=0)
                         throw new Problem("Роутер не подтвердил временное правило UPnP.");
@@ -96,35 +93,21 @@ final class PortAccess implements AutoCloseable {
             address=null;
             boolean incomplete=false;
             for(Rule rule:owned)try{
-                Document entry=router.find(rule);
+                UpnpXml entry=router.find(rule);
                 if(router.ours(entry,rule,label))router.call("DeletePortMapping",rule.key());
             }catch(Exception e){incomplete=true;}
             if(incomplete)throw new Problem("Не удалось подтвердить закрытие портов. Проверьте UPnP на роутере.");
         }
     }
 
-    static String value(Node node,String key){
-        NodeList list=node instanceof Document d?d.getElementsByTagNameNS("*",key):
-            ((Element)node).getElementsByTagNameNS("*",key);
-        return list.getLength()==0?"":list.item(0).getTextContent().trim();
-    }
-    static Document parse(InputStream input)throws Exception{
-        DocumentBuilderFactory f=DocumentBuilderFactory.newInstance();
-        f.setNamespaceAware(true);
-        f.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING,true);
-        f.setFeature("http://apache.org/xml/features/disallow-doctype-decl",true);
-        f.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD,"");
-        f.setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA,"");
-        byte[] xml=input.readNBytes(262145);
-        if(xml.length>262144)throw new IOException();
-        return f.newDocumentBuilder().parse(new ByteArrayInputStream(xml));
-    }
+    static String value(UpnpXml node,String key){return node.value(key);}
+    static UpnpXml parse(InputStream input)throws IOException{return UpnpXml.read(input);}
     static URI endpoint(URI uri,String peer)throws IOException{
         if(!"http".equalsIgnoreCase(uri.getScheme())||!peer.equals(uri.getHost())
             ||uri.getUserInfo()!=null||uri.getFragment()!=null)throw new IOException();
         return uri;
     }
-    static Document request(URI url,String service,String action,String args)throws Exception{
+    static UpnpXml request(URI url,String service,String action,String args)throws Exception{
         HttpURLConnection conn=(HttpURLConnection)url.toURL().openConnection(Proxy.NO_PROXY);
         conn.setInstanceFollowRedirects(false);
         conn.setConnectTimeout(1600);conn.setReadTimeout(2200);
@@ -143,12 +126,12 @@ final class PortAccess implements AutoCloseable {
             if(code!=200&&code!=500)throw new IOException();
             try(var in=code==200?conn.getInputStream():conn.getErrorStream()){
                 if(in==null)throw new IOException();
-                Document doc=parse(in);
-                if(code==500||doc.getElementsByTagNameNS("*","Fault").getLength()!=0){
+                UpnpXml doc=parse(in);
+                if(code==500||!doc.find("Fault").isEmpty()){
                     if("GetSpecificPortMappingEntry".equals(action)&&"714".equals(value(doc,"errorCode")))return null;
                     throw new IOException("UPnP request failed");
                 }
-                if(action!=null&&doc.getElementsByTagNameNS("*",action+"Response").getLength()==0)throw new IOException();
+                if(action!=null&&doc.find(action+"Response").isEmpty())throw new IOException();
                 return doc;
             }
         }finally{conn.disconnect();}
@@ -157,9 +140,9 @@ final class PortAccess implements AutoCloseable {
         final URI url;
         final String service,local;
         Gateway(URI url,String service,String local){this.url=url;this.service=service;this.local=local;}
-        Document call(String action,String args)throws Exception{return request(url,service,action,args);}
-        Document find(Rule r)throws Exception{return call("GetSpecificPortMappingEntry",r.key());}
-        boolean ours(Document d,Rule rule,String label){
+        UpnpXml call(String action,String args)throws Exception{return request(url,service,action,args);}
+        UpnpXml find(Rule r)throws Exception{return call("GetSpecificPortMappingEntry",r.key());}
+        boolean ours(UpnpXml d,Rule rule,String label){
             return d!=null&&label.equals(value(d,"NewPortMappingDescription"))
                 &&local.equals(value(d,"NewInternalClient"))&&(""+rule.port).equals(value(d,"NewInternalPort"));
         }
@@ -198,12 +181,10 @@ final class PortAccess implements AutoCloseable {
                     try{
                         URI url=endpoint(URI.create(line.substring(9).trim()),peer);
                         if(!tried.add(url))continue;
-                        Document doc=request(url,null,null,null);
+                        UpnpXml doc=request(url,null,null,null);
                         String base=value(doc,"URLBase");
                         if(!base.isBlank())url=endpoint(URI.create(base),peer);
-                        NodeList list=doc.getElementsByTagNameNS("*","service");
-                        for(int i=0;i<list.getLength();i++){
-                            Node service=list.item(i);
+                        for(UpnpXml service:doc.find("service")){
                             String type=value(service,"serviceType"),control=value(service,"controlURL");
                             if(!control.isBlank()&&type.matches("urn:schemas-upnp-org:service:WAN(IP|PPP)Connection:[12]"))
                                 return new Gateway(endpoint(url.resolve(control),peer),type,local);

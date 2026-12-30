@@ -3,7 +3,7 @@ package orbit;
 import java.io.*;
 import java.net.URI;
 import java.util.*;
-import org.w3c.dom.Document;
+
 import static java.nio.charset.StandardCharsets.UTF_8;
 
 final class PortTest {
@@ -12,7 +12,7 @@ final class PortTest {
         boolean conflict;
         int added,deleted;
         Router(){super(null,"mock","192.168.1.5");}
-        @Override Document call(String action,String args)throws Exception{
+        @Override UpnpXml call(String action,String args)throws Exception{
             String key=args.split("</NewProtocol>")[0];
             String response="";
             switch(action){
@@ -42,6 +42,17 @@ final class PortTest {
             PortAccess.endpoint(URI.create("http://192.168.1.2/x"),"192.168.1.1");
             throw new AssertionError("Control URL changed hosts");
         }catch(IOException expected){}
+        String xml="<?xml version='1.0'?><s:Envelope xmlns:s='urn:soap'><s:Body>"+
+            "<!-- reply --><u:service xmlns:u='urn:router'><empty/><controlURL>/upnp?a=1&amp;b=2</controlURL>"+
+            "<serviceType><![CDATA[WANIPConnection]]></serviceType></u:service></s:Body></s:Envelope>";
+        UpnpXml service=UpnpXml.read(new ByteArrayInputStream(xml.getBytes(UTF_8))).find("service").get(0);
+        if(!"/upnp?a=1&b=2".equals(service.value("controlURL"))||
+            !"WANIPConnection".equals(service.value("serviceType")))throw new AssertionError("SOAP");
+        for(String invalid:List.of("<!DOCTYPE x><x/>","<x><y></x>","<x>&unknown;</x>","<a/>".repeat(2),
+                "<a>".repeat(50)+"</a>".repeat(50)," ".repeat(262145))){
+            try{UpnpXml.read(new ByteArrayInputStream(invalid.getBytes(UTF_8)));throw new AssertionError("Invalid XML");}
+            catch(IOException expected){}
+        }
         PortAccess access=new PortAccess();
         Router ok=new Router();
         access.running=true;

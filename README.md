@@ -2,12 +2,12 @@
 
 **One planet, two teams, up to 32 live sectors.** Host a persistent PvP campaign from the Mindustry desktop menu. Pick your maps, set the cost of each landing and route supplies between bases while battles continue in other sectors.
 
-**[Download Orbit v1.1](https://github.com/foxitOS/Orbit-PvP/releases/download/v1.1/Orbit-v1.1.jar)** · [Release notes](releases/v1.1.md) · [SHA-256](releases/Orbit-v1.1.jar.sha256) · [Build from source](#build-from-source)
+**[Download Orbit v1.1.1](https://github.com/foxitOS/Orbit-PvP/releases/download/v1.1.1/Orbit-v1.1.1.jar)** · [Release notes](releases/v1.1.1.md) · [SHA-256](releases/Orbit-v1.1.1.jar.sha256) · [Build from source](#build-from-source)
 
 | Target | Details |
 | --- | --- |
 | Game | Mindustry desktop 160.9, tested locally on Windows |
-| Mod | Orbit PvP 1.1.0, release tag `v1.1` |
+| Mod | Orbit PvP 1.1.1, release tag `v1.1.1` |
 | Multiplayer | Steam invites or direct IPv4. Install the same Orbit version on the host and every client. |
 | Interface | Russian in-game labels, translated below |
 
@@ -15,7 +15,9 @@
 
 ## Install
 
-1. Download **Orbit-v1.1.jar**. The GitHub source archive is for developers.
+**Updating from 1.1.0?** This patch fixes a crash when starting a planet on the bundled Windows runtime. If Mindustry disabled the mod after the crash, re-enable Orbit PvP in Mods and restart the game.
+
+1. Download **Orbit-v1.1.1.jar**. The GitHub source archive is for developers.
 2. Save and stop any running planet. Close Mindustry and move older Orbit JAR or ZIP files out of the active `mods` directory. Keep your `orbit-pvp` folder.
 3. Place the JAR in `mods`, start Mindustry and look for **Orbit PvP** on the main menu. You can also use the game's local mod importer and restart.
 
@@ -29,7 +31,7 @@ Open **Orbit PvP**. Keep the starter maps for a first match or choose 2–32 map
 
 ### Invite a Steam friend
 
-1. Both players launch Mindustry through Steam with Orbit **1.1.0** enabled. Turn on the Steam overlay. The guest should be at the main menu.
+1. Both players launch Mindustry through Steam with Orbit **1.1.1** enabled. Turn on the Steam overlay. The guest should be at the main menu.
 2. On the host, press **F6 → Пригласить в Steam** (Invite via Steam). The button is also on the running host's panel. Choose a friend in the native Steam overlay.
 3. The guest accepts the invitation in Steam. Orbit uses a private lobby and a Steam P2P connection to reach the starting sector. Use **F6** to travel. Leave UPnP off when using Steam.
 
@@ -82,6 +84,6 @@ Use a JDK with Java 17 support, PowerShell and your local Mindustry 160.9 deskto
 ./build.ps1 -GameJar 'C:\Games\Mindustry\jre\desktop.jar' -Test
 ```
 
-For a standalone installation, pass its `Mindustry.jar` instead. The script runs `javac --release 17 -encoding UTF-8 -proc:none`, packages `orbit/`, `mod.json` and `src/`, then runs tests with local sockets and a simulated router. The output is `build/Orbit-1.1.0.jar`. The distribution file is named `Orbit-v1.1.jar`.
+For a standalone installation, pass its `Mindustry.jar` instead. The script runs `javac --release 17 --limit-modules java.base -encoding UTF-8 -proc:none`, packages `orbit/`, `mod.json` and `src/`, then runs tests with local sockets and a simulated router. The output is `build/Orbit-1.1.1.jar`. The distribution file is named `Orbit-v1.1.1.jar`.
 
 The host uses the installed game engine. No separate server download is required. Each sector runs its own JVM, so start with a small planet on machines with limited memory.
