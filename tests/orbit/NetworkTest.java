@@ -27,6 +27,20 @@ public final class NetworkTest {
             throw new AssertionError("Accepted an unrelated distribution");
         if (BuildCompatibility.acceptsTag(false, -1, "official", 160, "official", 160, "official"))
             throw new AssertionError("Accepted an unnumbered remote client");
+        // A platform linkage failure during the first frame must stay local
+        // to the optional integration. Later frames should not retry it.
+        final int[] calls=new int[2];
+        SteamPlay broken=new SteamPlay(){
+            public void pump(){calls[0]++;throw new IllegalAccessError("test-only Steam API mismatch");}
+            public void close(){calls[1]++;}
+            public void connecting(String ip,int port){}
+            public boolean hop(int dest){return true;}
+            public void stopHost(){}
+            public void invite(){}
+        };
+        SteamPlay optional=new OptionalSteam(broken);
+        optional.pump();optional.pump();optional.close();
+        if(calls[0]!=1||calls[1]!=1||optional.hop(2))throw new AssertionError("Steam fallback");
         LinkCheck.test();
         PortTest.test();
         System.out.println("Passed 15 address checks and 3 build tag checks.");
