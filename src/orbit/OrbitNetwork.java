@@ -59,7 +59,31 @@ final class OrbitNetwork {
                 }
             }catch(SocketException e){t.add("Не удалось прочитать список сетей.");}
         }).width(570).maxHeight(270).row();
-        d.cont.add("[lightgray]Друг открывает Orbit PvP → Войти по IP → Вставить IP.\nДля перелётов нужны TCP и UDP "+port+"–"+(port+h.cfg.count-1)+".\nДля входа из интернета нужен доступный извне адрес.").width(605).wrap().padTop(14);
+        var access=h.access;
+        int last=port+h.cfg.count-1;
+        d.cont.add("[lightgray]Для входа из другой сети нужен внешний IP или приглашение Steam.").width(585).wrap().padTop(9).row();
+        d.cont.label(()->access.status).width(585).wrap().pad(9).row();
+        d.cont.table(t->{
+            var toggle=t.button("Открыть порты (UPnP)",()->{
+                if(access.running){access.stop();return;}
+                if(!h.ready||h.stopping)return;
+                ui.showConfirm("Доступ из интернета",
+                    "Разрешить доступ к секторам извне через TCP и UDP "+port+"–"+last+"?\n"+
+                    "Любой, кому доступен адрес, сможет попытаться войти.\n"+
+                    "Orbit запросит у роутера временные правила на 15 минут\n"+
+                    "с продлением до отключения. Брандмауэр не меняется.",
+                    ()->access.open(h));
+            }).size(286,55).disabled(b->access.stopping||!h.ready).get();
+            toggle.update(()->toggle.setText(access.running?"Отключить UPnP":"Открыть порты (UPnP)"));
+            t.button("Копировать внешний IP",Icon.copy,()->{
+                String address=access.address;
+                if(address!=null&&h.ready&&!access.stopping){
+                    Core.app.setClipboardText(address);
+                    ui.showInfoFade("Внешний IP и порт скопированы");
+                }
+            }).size(302,55).padLeft(6).disabled(b->access.address==null||!h.ready||access.stopping);
+        }).row();
+        d.cont.add("[lightgray]Вход по IP: Orbit PvP → Войти по IP → Вставить IP.\nПорты секторов: TCP и UDP "+port+"–"+last+".").width(585).wrap().padTop(10);
         d.addCloseButton(146);
         d.buttons.button("Обновить",Icon.refresh,()->{d.hide();if(h.ready)show(h);}).size(188,60);
         d.show();

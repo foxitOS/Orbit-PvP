@@ -42,6 +42,7 @@ final class OrbitUI {
             int dest=expected;expected=0;
             Core.app.post(()->{
                 if(!live())return;
+                if(planets.invites!=null&&planets.invites.hop(dest-port+1))return;
                 NetClient.connect(host,dest);
             });
         });
@@ -169,8 +170,10 @@ final class OrbitUI {
             t.label(()->!live()?"":pad==0?"[lightgray]Площадки • груз на орбите":"[sky]Площадки → "+regions[pad].name).left().padTop(4);
         }).width(382).growY().padRight(14).padTop(8).padBottom(8);
         map.addCloseButton(172);
-        if(planets!=null&&planets.canShowIp()&&"127.0.0.1".equals(host)&&port==planets.host.cfg.port)
-            map.buttons.button("Скопировать IP",Icon.copy,planets::showIp).size(242,64);
+        if(planets!=null&&planets.canShowIp()&&"127.0.0.1".equals(host)&&port==planets.host.cfg.port){
+            map.buttons.button("Скопировать IP",Icon.copy,planets::showIp).size(226,64);
+            if(planets.invites!=null)map.buttons.button("Пригласить в Steam",Icon.players,planets.invites::invite).size(270,64);
+        }
         map.buttons.button("Остановить поставки",()->act("pad",0,"")).size(250,64).disabled(b->pad==0);
         select(me);
         map.show();

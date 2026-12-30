@@ -23,6 +23,7 @@ final class Host {
     volatile String progress="Подготовка миров…";
     volatile boolean stopping,ready;
     final Thread thread;
+    final PortAccess access=new PortAccess();
     Host(Path folder,Planet cfg,List<Path> maps,Consumer<Host> connected,Consumer<String> finished)throws Exception{
         engine=Path.of(Vars.class.getProtectionDomain().getCodeSource().getLocation().toURI()).toAbsolutePath();
         mod=Vars.mods.getMod(Orbit.class).file.file().toPath().toAbsolutePath();
@@ -35,7 +36,7 @@ final class Host {
         thread=new Thread(this::manage,"Orbit • "+cfg.id);thread.setDaemon(true);
     }
     void stop(){
-        stopping=true;ready=false;progress="Сохранение и остановка…";
+        access.close();stopping=true;ready=false;progress="Сохранение и остановка…";
         thread.interrupt();
     }
     void shutdown(){
@@ -111,7 +112,7 @@ final class Host {
         return new IOException(msg+"\nЖурнал: "+file);
     }
     void finishSession()throws Exception{
-        ready=false;Thread.interrupted();
+        access.close();ready=false;Thread.interrupted();
         if(children.isEmpty())return;
         Files.writeString(stopFile,"stop");
         long timeout=System.nanoTime()+TimeUnit.SECONDS.toNanos(20);

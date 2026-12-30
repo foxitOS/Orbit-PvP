@@ -37,6 +37,7 @@ final class PlanetEditor {
     final Path root=dataDirectory.file().toPath().toAbsolutePath().resolve("orbit-pvp");
     final Path games=root.resolve("games"),draft=root.resolve("draft.properties");
     volatile Host host;
+    SteamPlay invites;
     BaseDialog panel;
     String nickname;
     String fresh(){return "orbit-"+System.currentTimeMillis();}
@@ -44,6 +45,7 @@ final class PlanetEditor {
     BaseDialog editor;
     Table list;
     void register(){
+        invites=SteamPlay.create(this);
         ui.menufrag.addButton("Orbit PvP",Icon.planet,this::open);
         ui.settings.addCategory("Orbit PvP",Icon.planet,t->{
             t.button("Управление планетой",Icon.planet,()->{ui.settings.hide();open();}).size(367,62).disabled(b->state.isGame()).row();
@@ -222,6 +224,8 @@ final class PlanetEditor {
         panel.cont.add("[lightgray]Стартовый порт   [white]"+h.cfg.port+"   [gray] /   "+h.cfg.count+" сект.").padBottom(8).row();
         panel.cont.add("[lightgray]После выхода в меню секторы продолжают работать.").padBottom(20).row();
         panel.cont.button("Подключиться",Icon.play,()->join(h)).disabled(b->!h.ready).size(330,56).row();
+        if(invites!=null)panel.cont.button("Пригласить в Steam",Icon.players,invites::invite)
+            .disabled(b->!h.ready).size(330,56).padTop(5).row();
         panel.cont.button("Скопировать IP",Icon.copy,this::showIp).disabled(b->!h.ready).size(330,56).padTop(5).row();
         panel.cont.button("Сохранить и остановить",Icon.save,h::stop).disabled(b->h.stopping).size(330,56).padTop(5);
         panel.addCloseButton();panel.show();
@@ -231,6 +235,7 @@ final class PlanetEditor {
         panel.hide();ui.join.connect("127.0.0.1",h.cfg.port);
     }
     void stopped(String error){
+        if(invites!=null)invites.stopHost();
         host=null;
         if(panel!=null&&panel.isShown())panel.hide();
         if(error!=null)ui.showErrorMessage("Orbit • "+error);

@@ -22,7 +22,8 @@ if ($Test) {
     $java = (Get-Command java -CommandType Application | Select-Object -First 1).Source
     $sep = [IO.Path]::PathSeparator
     $testDir = Join-Path $classes 'tests'
-    & $javac --release 17 -encoding UTF-8 -proc:none -cp "$dest$sep$engine" -d $testDir "$PSScriptRoot/tests/orbit/NetworkTest.java"
+    $checks = @(Get-ChildItem -Path "$PSScriptRoot/tests/orbit/*.java" -File | ForEach-Object FullName)
+    & $javac --release 17 -encoding UTF-8 -proc:none -cp "$dest$sep$engine" -d $testDir $checks
     if ($LASTEXITCODE) { throw 'Test compilation failed.' }
     & $java -cp "$testDir$sep$dest$sep$engine" orbit.NetworkTest
     if ($LASTEXITCODE) { throw 'Network checks failed.' }

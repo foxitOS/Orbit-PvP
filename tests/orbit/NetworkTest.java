@@ -2,9 +2,9 @@ package orbit;
 
 import java.util.List;
 
-/** Offline checks. This test never opens a connection. */
+/** Offline checks. Transport tests use only loopback sockets. */
 public final class NetworkTest {
-    public static void main(String[] args) {
+    public static void main(String[] args) throws Exception {
         for (String invalid : List.of(
                 "", "hostname", "1.2.3", "0.0.0.0", "1.2.03.4", "256.0.0.1",
                 "1.2.3.4:", "1.2.3.4:55:4", "1.2.3.4:0", "1.2.3.4:65536")) {
@@ -27,6 +27,8 @@ public final class NetworkTest {
             throw new AssertionError("Accepted an unrelated distribution");
         if (BuildCompatibility.acceptsTag(false, -1, "official", 160, "official", 160, "official"))
             throw new AssertionError("Accepted an unnumbered remote client");
+        LinkCheck.test();
+        PortTest.test();
         System.out.println("Passed 15 address checks and 3 build tag checks.");
     }
 }

@@ -2,9 +2,9 @@
   "name": "orbit-pvp",
   "displayName": "Orbit PvP",
   "author": "Orbit PvP",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "minGameVersion": "160.9",
   "main": "orbit.Orbit",
   "java": true,
-  "description": "Host a persistent PvP planet in Mindustry. Travel between sectors, defend borders and supply your team. Join by direct IP."
+  "description": "Host a persistent PvP planet in Mindustry. Travel between sectors, defend borders and supply your team. Invite Steam friends or join by IPv4."
 }
